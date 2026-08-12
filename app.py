@@ -1,8 +1,5 @@
 import numpy as np
 import pandas as pd
-from sklearn.ensemble import RandomForestRegressor
-from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
-from sklearn.model_selection import train_test_split
 import streamlit as st
 
 # Set Streamlit Page Configuration
@@ -36,7 +33,7 @@ def load_and_preprocess_data():
 
 
 @st.cache_resource
-def train_model(df):
+def train_linear_regression(df):
     feature_cols = [
         "Hour",
         "Temperature(°C)",
@@ -54,31 +51,33 @@ def train_model(df):
         "DayOfWeek",
     ]
 
-    X = df[feature_cols]
-    y = df["Rented Bike Count"]
+    # Matrix operations for Linear Regression using NumPy
+    X = df[feature_cols].values
+    y = df["Rented Bike Count"].values
 
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=0.2, random_state=42
-    )
+    # Add bias column (intercept)
+    X_bias = np.c_[np.ones(X.shape[0]), X]
 
-    model = RandomForestRegressor(
-        n_estimators=100, max_depth=15, random_state=42, n_jobs=-1
-    )
-    model.fit(X_train, y_train)
+    # Ordinary Least Squares: theta = (X^T * X)^(-1) * X^T * y
+    weights = np.linalg.pinv(X_bias.T @ X_bias) @ X_bias.T @ y
 
-    y_pred = model.predict(X_test)
-    metrics = {
-        "r2": r2_score(y_test, y_pred),
-        "mae": mean_absolute_error(y_test, y_pred),
-        "rmse": np.sqrt(mean_squared_error(y_test, y_pred)),
-    }
+    # Compute Predictions & Metrics
+    y_pred = X_bias @ weights
+    ss_res = np.sum((y - y_pred) ** 2)
+    ss_tot = np.sum((y - np.mean(y)) ** 2)
 
-    return model, metrics, feature_cols
+    r2 = 1 - (ss_res / ss_tot)
+    mae = np.mean(np.abs(y - y_pred))
+    rmse = np.sqrt(np.mean((y - y_pred) ** 2))
+
+    metrics = {"r2": r2, "mae": mae, "rmse": rmse}
+
+    return weights, metrics, feature_cols
 
 
 # Load data and train model
 df = load_and_preprocess_data()
-model, metrics, feature_cols = train_model(df)
+weights, metrics, feature_cols = train_linear_regression(df)
 
 # --- APP UI ---
 st.title("🚲 Bike Sharing Demand Prediction")
@@ -88,7 +87,7 @@ st.markdown(
 
 st.markdown("---")
 
-# Layout: 2 Columns (Sidebar Inputs + Main Display)
+# Layout: 2 Columns
 col_left, col_right = st.columns([1, 2])
 
 with col_left:
@@ -125,7 +124,6 @@ with col_left:
         ],
     )
 
-    # Encode user selection
     season_map = {"Winter": 0, "Spring": 1, "Summer": 2, "Autumn": 3}
     days_map = {
         "Monday": 0,
@@ -137,31 +135,29 @@ with col_left:
         "Sunday": 6,
     }
 
-    input_data = pd.DataFrame(
-        [[
-            hour,
-            temp,
-            humidity,
-            wind_speed,
-            visibility,
-            dew_point,
-            solar_rad,
-            rainfall,
-            snowfall,
-            season_map[season],
-            1 if holiday == "Holiday" else 0,
-            1 if func_day == "Yes" else 0,
-            month,
-            days_map[day_of_week],
-        ]],
-        columns=feature_cols,
-    )
+    input_vector = np.array([
+        1.0,  # Bias
+        hour,
+        temp,
+        humidity,
+        wind_speed,
+        visibility,
+        dew_point,
+        solar_rad,
+        rainfall,
+        snowfall,
+        season_map[season],
+        1 if holiday == "Holiday" else 0,
+        1 if func_day == "Yes" else 0,
+        month,
+        days_map[day_of_week],
+    ])
 
 with col_right:
     # Prediction Section
     st.header("🎯 Demand Prediction Results")
 
-    prediction = model.predict(input_data)[0]
+    prediction = np.dot(input_vector, weights)
     prediction = max(0, int(np.round(prediction)))
 
     st.metric(
@@ -170,7 +166,7 @@ with col_right:
 
     st.markdown("---")
 
-    # Model Evaluation Metrics Display
+    # Metrics
     st.subheader("📊 Model Performance Summary")
     m1, m2, m3 = st.columns(3)
     m1.metric("R² Score", f"{metrics['r2']:.2%}")
@@ -179,7 +175,7 @@ with col_right:
 
     st.markdown("---")
 
-    # Visual Insights using Native Streamlit Line Chart
+    # Native Line Chart
     st.subheader("📈 Hourly Demand Trend in Dataset")
     hourly_avg = (
         df.groupby("Hour")["Rented Bike Count"]
