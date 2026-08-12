@@ -10,18 +10,16 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-# 2. Custom CSS Injection for Modern UI/UX Design
+# 2. Custom CSS Injection
 st.markdown(
     """
     <style>
-    /* Main Background & Font Styling */
     .stApp {
         background-color: #0f172a;
         color: #f8fafc;
         font-family: 'Inter', sans-serif;
     }
     
-    /* Header Card */
     .hero-card {
         background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
         border: 1px solid #334155;
@@ -31,7 +29,6 @@ st.markdown(
         box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
     }
     
-    /* Prediction Banner */
     .prediction-card {
         background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
         border-radius: 16px;
@@ -48,7 +45,6 @@ st.markdown(
         margin: 10px 0;
     }
     
-    /* Metric Cards */
     .metric-box {
         background: #1e293b;
         border: 1px solid #334155;
@@ -57,7 +53,6 @@ st.markdown(
         text-align: center;
     }
     
-    /* Sidebar styling */
     section[data-testid="stSidebar"] {
         background-color: #1e293b;
         border-right: 1px solid #334155;
@@ -110,7 +105,6 @@ def train_model(df):
     y = df["Rented Bike Count"].values
     X_bias = np.c_[np.ones(X.shape[0]), X]
 
-    # Ordinary Least Squares Regression
     weights = np.linalg.pinv(X_bias.T @ X_bias) @ X_bias.T @ y
 
     y_pred = X_bias @ weights
@@ -124,114 +118,174 @@ def train_model(df):
     return weights, {"r2": r2, "mae": mae, "rmse": rmse}, feature_cols
 
 
-# Load Data and Train
+# Load Data and Train Model
 df = load_and_preprocess_data()
 weights, metrics, feature_cols = train_model(df)
 
-# --- HERO SECTION ---
+# --- SIDEBAR NAVIGATION PANEL ---
+st.sidebar.title("🧭 Navigation")
+nav_choice = st.sidebar.radio(
+    "Go to",
+    ["🔮 Real-Time Prediction", "📊 Historical Analytics", "📍 Station Map"],
+)
+
+st.sidebar.markdown("---")
+
+# --- HERO HEADER ---
 st.markdown(
     """
     <div class="hero-card">
         <h1 style="margin:0; font-size: 32px; font-weight:700;">🚲 Intelligent Bike Demand AI</h1>
         <p style="color:#94a3b8; margin-top:8px; font-size:16px;">
-            Real-time demand forecasting dashboard driven by environmental & calendar analytics.
+            Demand forecasting and fleet rebalancing dashboard driven by environmental analytics.
         </p>
     </div>
 """,
     unsafe_allow_html=True,
 )
 
-# --- SIDEBAR INPUT CONTROL PANEL ---
-st.sidebar.title("🎛️ Control Panel")
-st.sidebar.markdown("---")
+# --- PAGE 1: REAL-TIME PREDICTION ---
+if nav_choice == "🔮 Real-Time Prediction":
+    st.sidebar.title("🎛️ Parameters")
 
-with st.sidebar.expander("⏰ Temporal & Calendar Factors", expanded=True):
-    hour = st.slider("Hour of Day", 0, 23, 12)
-    month = st.selectbox("Month", list(range(1, 13)), index=5)
-    season = st.selectbox("Season", ["Winter", "Spring", "Summer", "Autumn"], index=1)
-    day_of_week = st.selectbox("Day of Week", ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"])
-    holiday = st.selectbox("Holiday Status", ["No Holiday", "Holiday"])
-    func_day = st.selectbox("Functioning Day", ["Yes", "No"], index=0)
+    with st.sidebar.expander("⏰ Temporal & Calendar Factors", expanded=True):
+        hour = st.slider("Hour of Day", 0, 23, 12)
+        month = st.selectbox("Month", list(range(1, 13)), index=5)
+        season = st.selectbox(
+            "Season", ["Winter", "Spring", "Summer", "Autumn"], index=1
+        )
+        day_of_week = st.selectbox(
+            "Day of Week",
+            [
+                "Monday",
+                "Tuesday",
+                "Wednesday",
+                "Thursday",
+                "Friday",
+                "Saturday",
+                "Sunday",
+            ],
+        )
+        holiday = st.selectbox("Holiday Status", ["No Holiday", "Holiday"])
+        func_day = st.selectbox("Functioning Day", ["Yes", "No"], index=0)
 
-with st.sidebar.expander("🌤️ Weather Parameters", expanded=True):
-    temp = st.slider("Temperature (°C)", -20.0, 40.0, 18.0, step=0.5)
-    humidity = st.slider("Humidity (%)", 0, 100, 45)
-    wind_speed = st.slider("Wind Speed (m/s)", 0.0, 10.0, 1.5, step=0.1)
-    visibility = st.slider("Visibility (10m)", 0, 2000, 1800, step=50)
-    dew_point = st.slider("Dew Point (°C)", -30.0, 30.0, 5.0, step=0.5)
-    solar_rad = st.slider("Solar Radiation (MJ/m2)", 0.0, 4.0, 1.2, step=0.1)
-    rainfall = st.slider("Rainfall (mm)", 0.0, 35.0, 0.0, step=0.1)
-    snowfall = st.slider("Snowfall (cm)", 0.0, 10.0, 0.0, step=0.1)
+    with st.sidebar.expander("🌤️ Weather Parameters", expanded=True):
+        temp = st.slider("Temperature (°C)", -20.0, 40.0, 18.0, step=0.5)
+        humidity = st.slider("Humidity (%)", 0, 100, 45)
+        wind_speed = st.slider("Wind Speed (m/s)", 0.0, 10.0, 1.5, step=0.1)
+        visibility = st.slider("Visibility (10m)", 0, 2000, 1800, step=50)
+        dew_point = st.slider("Dew Point (°C)", -30.0, 30.0, 5.0, step=0.5)
+        solar_rad = st.slider(
+            "Solar Radiation (MJ/m2)", 0.0, 4.0, 1.2, step=0.1
+        )
+        rainfall = st.slider("Rainfall (mm)", 0.0, 35.0, 0.0, step=0.1)
+        snowfall = st.slider("Snowfall (cm)", 0.0, 10.0, 0.0, step=0.1)
 
-# Encode inputs
-season_map = {"Winter": 0, "Spring": 1, "Summer": 2, "Autumn": 3}
-days_map = {"Monday": 0, "Tuesday": 1, "Wednesday": 2, "Thursday": 3, "Friday": 4, "Saturday": 5, "Sunday": 6}
+    season_map = {"Winter": 0, "Spring": 1, "Summer": 2, "Autumn": 3}
+    days_map = {
+        "Monday": 0,
+        "Tuesday": 1,
+        "Wednesday": 2,
+        "Thursday": 3,
+        "Friday": 4,
+        "Saturday": 5,
+        "Sunday": 6,
+    }
 
-input_vector = np.array([
-    1.0, hour, temp, humidity, wind_speed, visibility, dew_point,
-    solar_rad, rainfall, snowfall, season_map[season],
-    1 if holiday == "Holiday" else 0,
-    1 if func_day == "Yes" else 0,
-    month, days_map[day_of_week]
-])
+    input_vector = np.array([
+        1.0,
+        hour,
+        temp,
+        humidity,
+        wind_speed,
+        visibility,
+        dew_point,
+        solar_rad,
+        rainfall,
+        snowfall,
+        season_map[season],
+        1 if holiday == "Holiday" else 0,
+        1 if func_day == "Yes" else 0,
+        month,
+        days_map[day_of_week],
+    ])
 
-# Compute Prediction
-prediction = max(0, int(np.round(np.dot(input_vector, weights))))
+    prediction = max(0, int(np.round(np.dot(input_vector, weights))))
 
-# --- MAIN DASHBOARD LAYOUT ---
-col1, col2 = st.columns([1, 1])
+    col1, col2 = st.columns([1, 1])
 
-with col1:
-    # Highlighting Prediction KPI
+    with col1:
+        st.markdown(
+            f"""
+            <div class="prediction-card">
+                <span style="font-size: 14px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.9;">Predicted Demand</span>
+                <div class="prediction-number">{prediction:,}</div>
+                <span style="font-size: 16px; opacity: 0.9;">Rented Bikes Expected</span>
+            </div>
+        """,
+            unsafe_allow_html=True,
+        )
+
+    with col2:
+        st.subheader("🎯 Model Performance Dashboard")
+        m1, m2, m3 = st.columns(3)
+
+        with m1:
+            st.markdown(
+                f"""
+                <div class="metric-box">
+                    <span style="color:#94a3b8; font-size:12px;">ACCURACY (R²)</span>
+                    <h3 style="color:#38bdf8; margin:6px 0;">{metrics['r2']:.1%}</h3>
+                </div>
+            """,
+                unsafe_allow_html=True,
+            )
+        with m2:
+            st.markdown(
+                f"""
+                <div class="metric-box">
+                    <span style="color:#94a3b8; font-size:12px;">MAE</span>
+                    <h3 style="color:#38bdf8; margin:6px 0;">{metrics['mae']:.1f}</h3>
+                </div>
+            """,
+                unsafe_allow_html=True,
+            )
+        with m3:
+            st.markdown(
+                f"""
+                <div class="metric-box">
+                    <span style="color:#94a3b8; font-size:12px;">RMSE</span>
+                    <h3 style="color:#38bdf8; margin:6px 0;">{metrics['rmse']:.1f}</h3>
+                </div>
+            """,
+                unsafe_allow_html=True,
+            )
+
+# --- PAGE 2: HISTORICAL ANALYTICS ---
+elif nav_choice == "📊 Historical Analytics":
+    st.subheader("📈 Dataset Trends & Demand Insights")
+
+    col_a, col_b = st.columns(2)
+    with col_a:
+        st.write("**Average Bike Demand by Hour of Day**")
+        hourly_avg = df.groupby("Hour")["Rented Bike Count"].mean()
+        st.line_chart(hourly_avg)
+
+    with col_b:
+        st.write("**Average Bike Demand by Season**")
+        seasonal_avg = df.groupby("Seasons")["Rented Bike Count"].mean()
+        st.bar_chart(seasonal_avg)
+
+# --- PAGE 3: STATION MAP ---
+elif nav_choice == "📍 Station Map":
+    st.subheader("🗺️ Seoul Bike Sharing Fleet Stations")
     st.markdown(
-        f"""
-        <div class="prediction-card">
-            <span style="font-size: 14px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.9;">Predicted Demand</span>
-            <div class="prediction-number">{prediction:,}</div>
-            <span style="font-size: 16px; opacity: 0.9;">Rented Bikes Expected</span>
-        </div>
-    """,
-        unsafe_allow_html=True,
+        "Station coordinates for fleet distribution and rebalancing networks in Seoul."
     )
 
-with col2:
-    st.subheader("🎯 Model Performance Dashboard")
-    m1, m2, m3 = st.columns(3)
-    
-    with m1:
-        st.markdown(
-            f"""
-            <div class="metric-box">
-                <span style="color:#94a3b8; font-size:12px;">ACCURACY (R²)</span>
-                <h3 style="color:#38bdf8; margin:6px 0;">{metrics['r2']:.1%}</h3>
-            </div>
-        """,
-            unsafe_allow_html=True,
-        )
-    with m2:
-        st.markdown(
-            f"""
-            <div class="metric-box">
-                <span style="color:#94a3b8; font-size:12px;">MAE</span>
-                <h3 style="color:#38bdf8; margin:6px 0;">{metrics['mae']:.1f}</h3>
-            </div>
-        """,
-            unsafe_allow_html=True,
-        )
-    with m3:
-        st.markdown(
-            f"""
-            <div class="metric-box">
-                <span style="color:#94a3b8; font-size:12px;">RMSE</span>
-                <h3 style="color:#38bdf8; margin:6px 0;">{metrics['rmse']:.1f}</h3>
-            </div>
-        """,
-            unsafe_allow_html=True,
-        )
-
-st.markdown("---")
-
-# Analytics Section
-st.subheader("📊 Hourly Demand Analytics")
-hourly_avg = df.groupby("Hour")["Rented Bike Count"].mean().rename("Avg Bikes Rented")
-st.line_chart(hourly_avg, use_container_width=True)
+    # Sample Seoul station coordinates for interactive map
+    stations_data = pd.DataFrame({
+        "lat": [37.5665, 37.5502, 37.5700, 37.5172, 37.5326],
+        "lon": [126.9780, 126.9246, 126.9830, 127.0473, 126.9900],
+    })
+    st.map(stations_data)
