@@ -102,9 +102,7 @@ with col_left:
     dew_point = st.slider(
         "Dew Point Temperature (°C)", -30.0, 30.0, 5.0, step=0.5
     )
-    solar_rad = st.slider(
-        "Solar Radiation (MJ/m2)", 0.0, 4.0, 0.5, step=0.1
-    )
+    solar_rad = st.slider("Solar Radiation (MJ/m2)", 0.0, 4.0, 0.5, step=0.1)
     rainfall = st.slider("Rainfall (mm)", 0.0, 35.0, 0.0, step=0.1)
     snowfall = st.slider("Snowfall (cm)", 0.0, 10.0, 0.0, step=0.1)
 
@@ -116,7 +114,15 @@ with col_left:
     month = st.selectbox("Month", list(range(1, 13)), index=5)
     day_of_week = st.selectbox(
         "Day of Week",
-        ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+        [
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday",
+            "Saturday",
+            "Sunday",
+        ],
     )
 
     # Encode user selection
@@ -158,7 +164,9 @@ with col_right:
     prediction = model.predict(input_data)[0]
     prediction = max(0, int(np.round(prediction)))
 
-    st.metric(label="Predicted Rented Bike Count", value=f"{prediction:,} Bikes")
+    st.metric(
+        label="Predicted Rented Bike Count", value=f"{prediction:,} Bikes"
+    )
 
     st.markdown("---")
 
@@ -171,9 +179,11 @@ with col_right:
 
     st.markdown("---")
 
-    # Visual Insights using Streamlit Native Line Chart
+    # Visual Insights using Native Streamlit Line Chart
     st.subheader("📈 Hourly Demand Trend in Dataset")
     hourly_avg = (
-        df.groupby("Hour")["Rented Bike Count"].mean().set_index(df.groupby("Hour")["Hour"].mean())
+        df.groupby("Hour")["Rented Bike Count"]
+        .mean()
+        .rename("Average Bike Count")
     )
     st.line_chart(hourly_avg)
