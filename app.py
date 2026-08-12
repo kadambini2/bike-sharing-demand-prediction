@@ -1,6 +1,5 @@
 import numpy as np
 import pandas as pd
-import plotly.express as px
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.model_selection import train_test_split
@@ -172,16 +171,9 @@ with col_right:
 
     st.markdown("---")
 
-    # Visual Insights
+    # Visual Insights using Streamlit Native Line Chart
     st.subheader("📈 Hourly Demand Trend in Dataset")
     hourly_avg = (
-        df.groupby("Hour")["Rented Bike Count"].mean().reset_index()
+        df.groupby("Hour")["Rented Bike Count"].mean().set_index(df.groupby("Hour")["Hour"].mean())
     )
-    fig = px.line(
-        hourly_avg,
-        x="Hour",
-        y="Rented Bike Count",
-        title="Average Bike Demand by Hour of Day",
-        markers=True,
-    )
-    st.plotly_chart(fig, use_container_width=True)
+    st.line_chart(hourly_avg)
